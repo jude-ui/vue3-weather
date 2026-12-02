@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "webpack-dev-server --mode development",
     "build": "webpack --mode production",
+    "regions": "node scripts/build-regions.js",
     "lint": "eslint --fix --ext .js,.vue"
   },
   "keywords": [],
@@ -31,6 +32,7 @@
     "html-webpack-plugin": "^5.3.1",
     "postcss": "^8.2.8",
     "postcss-loader": "^5.2.0",
+    "read-excel-file": "^9.3.20",
     "sass": "^1.32.8",
     "sass-loader": "^11.0.1",
     "style-loader": "^2.0.0",
