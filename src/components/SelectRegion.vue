@@ -130,28 +130,15 @@ export default {
       activeSi: true,
       activeGu: false,
       activeDong: false,
+      arrGu: [],
+      arrDong: [],
     }
   },
   created() {
-    this.sortRegion()
     this.screenFixed()
-    console.log('created');
   },
   computed: {
     ...mapState('weather', [
-      'si',
-      'gu',
-      'dong',
-      'tempSi',
-      'tempGu',
-      'tempDong',
-      'arrGu',
-      'arrDong',
-      'active_region',
-      'posRegion',
-      'tempPosRegion',
-      'fixedClass',
-      'fixedStyle',
       'yOffset',
     ]),
     ...mapState('region', [
@@ -162,9 +149,6 @@ export default {
     ...mapMutations('weather', [
       'updateState',
       'screenFixedRemove'
-    ]),
-    ...mapMutations('region', [
-      'sortRegion'
     ]),
     ...mapActions('weather', [
       'updateWeather',
@@ -183,61 +167,38 @@ export default {
     
     selectSi(region, idx) {
       // 시 데이터 클릭
-      if (this.isLoadingTotalWeather) return
-
-      // 지역 선택 클래스 처리
       this.siTargetIdx = idx
       this.activeSi = false
       this.activeGu = true
-      
-      // 임시 데이터에 지역 저장 및 지역 목록 데이터 처리
-      this.updateState({
-        tempSi: region.key, // 선택한 시 데이터
-        arrGu: region.children.map(el => ({
-          key: el.key,
-          children: el.children
-        }))
-      })
-      this.txtSi = this.tempSi
+      this.arrGu = region.children
+      this.txtSi = region.key
+      this.updateState({ tempSi: region.key }) // 선택한 시 데이터
     },
     selectGu(region, idx) {
-      if (this.isLoadingTotalWeather) return
       // 구 데이터 클릭
       this.guTargetIdx = idx
       this.activeGu = false
       this.activeDong = true
-      
-      this.updateState({
-        tempGu: region.key, // 선택한 구 데이터
-        arrDong: region.children.map(el => ({
-          key: el.key,
-          value: el.value
-        })),
-      })
-      this.txtGu = this.tempGu
+      this.arrDong = region.children
+      this.txtGu = region.key
+      this.updateState({ tempGu: region.key }) // 선택한 구 데이터
     },
     selectDong(region, idx) {
-      if (this.isLoadingTotalWeather) return
       // 동 데이터 클릭
       this.dongTargetIdx = idx
-
+      this.txtDong = region.key
       this.updateState({
         tempDong: region.key, // 선택한 동 데이터
         tempPosRegion: region.value // 최종 동 좌표값 할당
       })
-      this.txtDong = this.tempDong
     },
 
     backToSi() {
+      this.backToGu()
       this.txtSi = '시/도'
-      this.txtGu = '구/군'
-      this.txtDong = '읍/면/동'
       this.activeSi = true
       this.activeGu = false
-      this.activeDong = false
       this.siTargetIdx = -1
-      this.guTargetIdx = -1
-      this.dongTargetIdx = -1
     },
     backToGu() {
       this.txtGu = '구/군'
@@ -249,19 +210,8 @@ export default {
     },
 
     closePopup() {
-      this.txtSi = '시/도'
-      this.txtGu = '구/군'
-      this.txtDong = '읍/면/동'
-      this.siTargetIdx = -1
-      this.guTargetIdx = -1
-      this.dongTargetIdx = -1
-      this.activeSi = true
-      this.activeGu = false
-      this.activeDong = false
-      
+      this.backToSi()
       this.updateState({
-        arrGu: [],
-        arrDong: [],
         tempSi: '',
         tempGu: '',
         tempDong: '',

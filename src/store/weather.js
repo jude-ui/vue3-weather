@@ -1,9 +1,12 @@
-import axios from 'axios'
 import { nextTick } from 'vue'
-import _sortBy from 'lodash/sortBy'
 
-// const dateObj = new Date('August 26, 2022 01:34:00')
-const dateObj = new Date()
+function zeroPlus(number) {
+  return number < 10 ? `0${number}` : number
+}
+
+function getDay(day) {
+  return ['일', '월', '화', '수', '목', '금', '토'][day]
+}
 
 export default {
   namespaced: true,
@@ -17,8 +20,6 @@ export default {
     location: '',
     posRegion: {x: 60, y: 127},
     tempPosRegion: {},
-    arrGu: [],
-    arrDong: [],
     active_region: false,
     isLoadingCurrent: false,
     isLoadingShortTerm: false,
@@ -39,14 +40,6 @@ export default {
     fixedStyle: '',
     yOffset: 0,
     date: {},
-    zeroPlus(number) {
-      const zeroPlus = `0${number}`
-      return number < 10 ? zeroPlus : number
-    },
-    getDay(payload) {
-      const arr = ['일', '월', '화', '수', '목', '금', '토']
-      return arr[payload]
-    }
   }),
   mutations: {
     updateState(state, payload) {
@@ -75,16 +68,17 @@ export default {
           state.bgWeather = 'bg_weather2'
         } else if (weather.indexOf('흐림') > -1) {
           state.bgWeather = 'bg_weather3'
-        } else if (weather.indexOf('비') > -1) {
-          state.bgWeather = 'bg_weather4'
+        // '비/눈', '빗방울날림', '눈날림'은 '비', '눈'을 포함하므로 먼저 확인
         } else if (weather.indexOf('비/눈') > -1 || weather.indexOf('빗방울날림') > -1) {
           state.bgWeather = 'bg_weather8'
-        } else if (weather.indexOf('눈') > -1) {
-          state.bgWeather = 'bg_weather6'
         } else if (weather.indexOf('빗방울') > -1) {
           state.bgWeather = 'bg_weather5'
         } else if (weather.indexOf('눈날림') > -1) {
           state.bgWeather = 'bg_weather7'
+        } else if (weather.indexOf('비') > -1) {
+          state.bgWeather = 'bg_weather4'
+        } else if (weather.indexOf('눈') > -1) {
+          state.bgWeather = 'bg_weather6'
         } else {
           state.bgWeather = ''
         }
@@ -102,10 +96,11 @@ export default {
             el.icoWeather = 2
           } else if (weather.indexOf('흐림') > -1) {
             el.icoWeather = 3
-          } else if (weather.indexOf('비') > -1) {
-            el.icoWeather = 4
+          // '비/눈'은 '비'를 포함하므로 먼저 확인
           } else if (weather.indexOf('빗방울') > -1 || weather.indexOf('비/눈') > -1 || weather.indexOf('빗방울날림') > -1) {
             el.icoWeather = 5
+          } else if (weather.indexOf('비') > -1) {
+            el.icoWeather = 4
           } else if (weather.indexOf('눈') > -1 || weather.indexOf('눈날림') > -1) {
             el.icoWeather = 7
           } else {
@@ -166,8 +161,8 @@ export default {
       })
     },
     modifyCateVEC(state, payload) {
-      // 풍향 체크 및 치환
-      payload = payload.map(el => {
+      // 풍향 체크 및 치환 (payload 배열의 각 항목을 직접 수정)
+      payload.forEach(el => {
         const value = (parseInt(el.cateVEC, 10) + 22.5 * 0.5) / 22.5
         const direction = Math.round(value)
         // 16방위 기상청 풍향값 활용 가이드 참고하여 값 간략화하여 표현
@@ -199,7 +194,6 @@ export default {
         } else {
           el.cateVEC = '알 수 없음'
         }
-        return el
       })
     },
     modifyCateSKY(state) {
@@ -293,49 +287,34 @@ export default {
 
         if (el.targetDate.slice(-2) == state.date.date) {
           // 오늘이면
-          el.targetDate = `${str}(${state.getDay(state.date.day)})`
+          el.targetDate = `${str}(${getDay(state.date.day)})`
         } else {
           // 오늘이 아니면(내일)
-          el.targetDate = `${str}(${state.getDay(state.date.dayOfTomorrow)})`
+          el.targetDate = `${str}(${getDay(state.date.dayOfTomorrow)})`
         }
         return el
       })
     },
     createDateGroup(state) {
-      const year = dateObj.getFullYear()
-      const _month = dateObj.getMonth() + 1
-      const month = _month < 10 ? `0${_month}` : _month
-      const date = state.zeroPlus(dateObj.getDate())
-      const hours = state.zeroPlus(dateObj.getHours())
-      const minutes = state.zeroPlus(dateObj.getMinutes())
-      const day = dateObj.getDay()
+      // 조회할 때마다 호출해서 현재 시각 기준으로 계산
+      const now = new Date()
+      const yesterday = new Date(now)
+      yesterday.setDate(now.getDate() - 1)
+      const tomorrow = new Date(now)
+      tomorrow.setDate(now.getDate() + 1)
 
-      const yesterday = new Date(dateObj.setDate(dateObj.getDate() - 1))
-      const yearOfYesterday = yesterday.getFullYear()
-      const monthOfYesterday = state.zeroPlus(yesterday.getMonth() + 1)
-      const dateOfYesterday = state.zeroPlus(yesterday.getDate())
-      const dayOfTomorrow = new Date(dateObj.setDate(dateObj.getDate() + 2)).getDay()
-
-      let prevHours;
-      if (dateObj.getHours() === 0) {
-        prevHours = 23
-      } else {
-        prevHours = state.zeroPlus(dateObj.getHours() - 1)
-      }
-      
       state.date = {
-        year,
-        month,
-        date,
-        hours,
-        minutes,
-        yearOfYesterday,
-        monthOfYesterday,
-        dateOfYesterday,
-        prevHours,
-        day,
-        dayOfTomorrow,
-        today: `${year + month + date}`
+        year: now.getFullYear(),
+        month: zeroPlus(now.getMonth() + 1),
+        date: zeroPlus(now.getDate()),
+        hours: zeroPlus(now.getHours()),
+        minutes: zeroPlus(now.getMinutes()),
+        yearOfYesterday: yesterday.getFullYear(),
+        monthOfYesterday: zeroPlus(yesterday.getMonth() + 1),
+        dateOfYesterday: zeroPlus(yesterday.getDate()),
+        prevHours: now.getHours() === 0 ? 23 : zeroPlus(now.getHours() - 1),
+        day: now.getDay(),
+        dayOfTomorrow: tomorrow.getDay()
       }
     },
     baseToday(state, payload) {
@@ -408,7 +387,7 @@ export default {
           isLoadingCurrent: true,
           errorMessageCurrent: ''
         })
-        const { data } = await _fetchWeatherCurrent(payload)
+        const data = await _fetchWeather('getUltraSrtNcst', payload)
         // console.log('현재 날씨 원본 데이터', data);
         
         const weatherData = data.response.body.items.item
@@ -435,13 +414,12 @@ export default {
         commit('modifyCateVEC', Object.values(map)) // 풍향값 치환
         state.weathersCurrent = Object.values(map)[0]
         // console.log('최종 현재 날씨 데이터', state.weathersCurrent)
-      } catch (message) {
-        console.log('현재 날씨 데이터 에러', message)
+      } catch (error) {
+        console.log('현재 날씨 데이터 에러', error)
         commit('updateState', {
-          errorMessageCurrent: `현재 날씨 데이터 에러 입니다. 새로고침하거나 관리자에게 문의해 주세요. (jude.sh@daum.net) : ${message}`
+          errorMessageCurrent: `현재 날씨 데이터 에러 입니다. 새로고침하거나 관리자에게 문의해 주세요. (jude.sh@daum.net) : ${error.message}`
         })
       } finally {
-        console.log('Current - Done');
         commit('updateState', {isLoadingCurrent: false})
       }
     },
@@ -454,7 +432,7 @@ export default {
           isLoadingShortTerm: true,
           errorMessageShortTerm: ''
         })
-        const { data } = await _fetchWeatherShortTerm(payload)
+        const data = await _fetchWeather('getUltraSrtFcst', payload)
         const weatherData = data.response.body.items.item
         // console.log('초단기 원본 데이터', weatherData)
 
@@ -480,7 +458,7 @@ export default {
             Object.assign(map[info.fcstTime], step)
           }
         })
-        state.weathersShortTerm = _sortBy(Object.values(map), 'idx')
+        state.weathersShortTerm = Object.values(map).sort((a, b) => a.idx - b.idx)
         if (state.date.minutes >= 0 && state.date.minutes < 30) {
           state.weathersShortTerm.shift()
         }
@@ -501,36 +479,39 @@ export default {
         commit('calcIcoOverallWeather') // 현재 날씨 아이콘 치환
         
         // console.log('최종 초단기 데이터', state.weathersShortTerm)
-      } catch (message) {
-        console.log('초단기 날씨 데이터 에러', message);
+      } catch (error) {
+        console.log('초단기 날씨 데이터 에러', error);
         commit('updateState', {
-          errorMessageShortTerm: `초단기 날씨 데이터 에러 입니다. 새로고침하거나 관리자에게 문의해 주세요. (jude.sh@daum.net) : ${message}`
+          errorMessageShortTerm: `초단기 날씨 데이터 에러 입니다. 새로고침하거나 관리자에게 문의해 주세요. (jude.sh@daum.net) : ${error.message}`
         })
       } finally {
-        console.log('ShortTerm - Done');
         commit('updateState', {isLoadingShortTerm: false})
       }
     },
     async fetchWeather({state, commit, dispatch}) {
       state.bgWeather = ''
 
+      commit('createDateGroup') // 조회 시점의 날짜·시각
       commit('baseToday', 'current')
       commit('baseTime', 'current')
-      await dispatch('initWeatherCurrent', {
-        baseDate: state.currentBaseToday,
-        baseTime: state.currentBaseTime,
-        nX: state.posRegion.x,
-        nY: state.posRegion.y,
-      })
-
       commit('baseToday', 'shortTerm')
       commit('baseTime', 'shortTerm')
-      await dispatch('initWeatherShortTerm', {
-        baseDate: state.shortTermBaseToday,
-        baseTime: state.shortTermBaseTime,
-        nX: state.posRegion.x,
-        nY: state.posRegion.y,
-      })
+
+      // 현재 날씨와 초단기 예보는 서로 의존하지 않으므로 동시에 요청
+      await Promise.all([
+        dispatch('initWeatherCurrent', {
+          baseDate: state.currentBaseToday,
+          baseTime: state.currentBaseTime,
+          nX: state.posRegion.x,
+          nY: state.posRegion.y,
+        }),
+        dispatch('initWeatherShortTerm', {
+          baseDate: state.shortTermBaseToday,
+          baseTime: state.shortTermBaseTime,
+          nX: state.posRegion.x,
+          nY: state.posRegion.y,
+        })
+      ])
     },
     
     async updateWeather({ state, commit, dispatch}, payload) {
@@ -548,9 +529,7 @@ export default {
 
       // 날씨 조회
       commit('updateState', { isLoadingTotalWeather: true})
-      console.log('조회', state.posRegion.x, state.posRegion.y)
       await dispatch('fetchWeather') // 날씨 조회
-      console.log('조회 완료');
       commit('updateState', { isLoadingTotalWeather: false})
       commit('saveStorage') // 지역 이름 및 좌표값, bg 설정 등 로컬 스토리지에 반영
       if (payload === 'search') {
@@ -562,44 +541,16 @@ export default {
 
 // 기상청 API는 Cloudflare Worker(workers/)를 거쳐 호출. 서비스키는 Worker에만 있음.
 // 개발 서버(npm run dev)에서는 로컬 wrangler dev(8787)를 호출
-const WEATHER_PROXY_URL = process.env.NODE_ENV === 'production'
+const WEATHER_PROXY_URL = import.meta.env.PROD
   ? 'https://vue3-weather-proxy.jude-sh.workers.dev'
   : 'http://localhost:8787'
 
-// 초단기 실황 데이터(현재 날씨)
-function _fetchWeatherCurrent(payload) {
-  const { baseDate, baseTime, nX, nY } = payload
-  const url = `${WEATHER_PROXY_URL}/getUltraSrtNcst?pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${baseTime}&nx=${nX}&ny=${nY}`
+// operation: getUltraSrtNcst(초단기 실황, 현재 날씨) / getUltraSrtFcst(초단기 예보, 추후 5 or 6시간)
+async function _fetchWeather(operation, { baseDate, baseTime, nX, nY }) {
+  const res = await fetch(`${WEATHER_PROXY_URL}/${operation}?pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${baseTime}&nx=${nX}&ny=${nY}`)
+  if (!res.ok) throw new Error(`Request failed with status code ${res.status}`)
 
-  return new Promise((resolve, reject) => {
-    axios.get(url)
-      .then(res => {
-        if(res.data.response.header.resultCode !== '00') {
-          reject(res.data.response.header.resultMsg)
-        }
-        resolve(res)
-      })
-      .catch(err => {
-        reject(err.message)
-      })
-  })
-}
-
-// 초단기 예보 데이터(추후 5 or 6시간)
-function _fetchWeatherShortTerm(payload) {
-  const { baseDate, baseTime, nX, nY } = payload
-  const url = `${WEATHER_PROXY_URL}/getUltraSrtFcst?pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${baseTime}&nx=${nX}&ny=${nY}`
-
-  return new Promise((resolve, reject) => {
-    axios.get(url)
-      .then(res => {
-        if(res.data.response.header.resultCode !== '00') {
-          reject(res.data.response.header.resultMsg)
-        }
-        resolve(res)
-      })
-      .catch(err => {
-        reject(err.message)
-      })
-  })
+  const data = await res.json()
+  if (data.response.header.resultCode !== '00') throw new Error(data.response.header.resultMsg)
+  return data
 }

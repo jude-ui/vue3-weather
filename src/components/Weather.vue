@@ -182,8 +182,8 @@
 
 <script>
 import { mapMutations, mapState, mapActions } from 'vuex'
-import Loader from '~/components/Loader'
-import SelectRegion from '~/components/SelectRegion'
+import Loader from '~/components/Loader.vue'
+import SelectRegion from '~/components/SelectRegion.vue'
 
 export default {
   components: {

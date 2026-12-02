@@ -32,9 +32,10 @@ async function main() {
     if (!guNode) siNode.children.push(guNode = { key: gu, children: [] })
     guNode.children.push({ key: dong, x, y })
   }
+  sortByKey(regions)
 
   const source = fs.readFileSync(REGION_FILE, 'utf8')
-  const pattern = /(\n    regions: \[\n)[\s\S]*?(\n    \]\n  \}\),)/
+  const pattern = /(\n {4}regions: \[\n)[\s\S]*?(\n {4}\]\n {2}\}\),)/
   if (!pattern.test(source)) {
     throw new Error('region.js 에서 regions 배열 위치를 찾지 못했습니다.')
   }
@@ -43,6 +44,12 @@ async function main() {
   const guCount = regions.reduce((n, r) => n + r.children.length, 0)
   const dongCount = regions.reduce((n, r) => n + r.children.reduce((m, g) => m + g.children.length, 0), 0)
   console.log(`region.js 갱신: 시도 ${regions.length}, 시군구 ${guCount}, 읍면동 ${dongCount}`)
+}
+
+// 지역 선택 화면에 가나다순으로 보이도록 미리 정렬
+function sortByKey(nodes) {
+  nodes.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+  nodes.forEach(n => n.children && sortByKey(n.children))
 }
 
 // 기존 region.js 와 같은 모양(2칸 들여쓰기)으로 출력
