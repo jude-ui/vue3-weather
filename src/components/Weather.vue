@@ -181,7 +181,8 @@
 </template>
 
 <script>
-import { mapMutations, mapState, mapActions } from 'vuex'
+import { mapState, mapActions } from 'pinia'
+import { useWeatherStore } from '~/store/weather'
 import Loader from '~/components/Loader.vue'
 import SelectRegion from '~/components/SelectRegion.vue'
 
@@ -195,7 +196,7 @@ export default {
     this.updateWeather()
   },
   computed: {
-    ...mapState('weather', [
+    ...mapState(useWeatherStore, [
       'active_region',
       'location',
       'errorMessageCurrent',
@@ -213,10 +214,8 @@ export default {
     ]),
   },
   methods: {
-    ...mapMutations('weather', [
+    ...mapActions(useWeatherStore, [
       'updateState',
-    ]),
-    ...mapActions('weather', [
       'updateWeather'
     ]),
     getRegion() {

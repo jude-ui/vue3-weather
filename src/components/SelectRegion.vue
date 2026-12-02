@@ -116,7 +116,9 @@
 </template>
 
 <script>
-import { mapState, mapMutations, mapActions } from 'vuex'
+import { mapState, mapActions } from 'pinia'
+import { useWeatherStore } from '~/store/weather'
+import { useRegionStore } from '~/store/region'
 
 export default {
   data() {
@@ -138,19 +140,17 @@ export default {
     this.screenFixed()
   },
   computed: {
-    ...mapState('weather', [
+    ...mapState(useWeatherStore, [
       'yOffset',
     ]),
-    ...mapState('region', [
+    ...mapState(useRegionStore, [
       'regions'
     ]),
   },
   methods: {
-    ...mapMutations('weather', [
+    ...mapActions(useWeatherStore, [
       'updateState',
-      'screenFixedRemove'
-    ]),
-    ...mapActions('weather', [
+      'screenFixedRemove',
       'updateWeather',
     ]),
     screenFixed() {

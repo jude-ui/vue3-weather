@@ -1,4 +1,5 @@
 import { nextTick } from 'vue'
+import { defineStore } from 'pinia'
 
 function zeroPlus(number) {
   return number < 10 ? `0${number}` : number
@@ -8,8 +9,7 @@ function getDay(day) {
   return ['일', '월', '화', '수', '목', '금', '토'][day]
 }
 
-export default {
-  namespaced: true,
+export const useWeatherStore = defineStore('weather', {
   state: () => ({
     si: '서울특별시',
     gu: '종로구',
@@ -41,51 +41,51 @@ export default {
     yOffset: 0,
     date: {},
   }),
-  mutations: {
-    updateState(state, payload) {
+  actions: {
+    updateState(payload) {
       Object.keys(payload).map(key => {
-        state[key] = payload[key]
+        this[key] = payload[key]
       })
     },
-    saveStorage(state) {
-      localStorage.setItem('si', JSON.stringify(state.si))
-      localStorage.setItem('gu', JSON.stringify(state.gu))
-      localStorage.setItem('dong', JSON.stringify(state.dong))
-      localStorage.setItem('posRegion', JSON.stringify(state.posRegion))
-      localStorage.setItem('bgWeather', JSON.stringify(state.bgWeather))
+    saveStorage() {
+      localStorage.setItem('si', JSON.stringify(this.si))
+      localStorage.setItem('gu', JSON.stringify(this.gu))
+      localStorage.setItem('dong', JSON.stringify(this.dong))
+      localStorage.setItem('posRegion', JSON.stringify(this.posRegion))
+      localStorage.setItem('bgWeather', JSON.stringify(this.bgWeather))
     },
-    getLocation(state) {
-      state.location = `${state.si} ${state.gu} ${state.dong}`
+    getLocation() {
+      this.location = `${this.si} ${this.gu} ${this.dong}`
     },
-    weatherBgApply(state) {
-      const weather = state.overallWeather
+    weatherBgApply() {
+      const weather = this.overallWeather
       if (weather.indexOf('낙뢰') > -1) {
-        state.bgWeather = 'bg_weather9'
+        this.bgWeather = 'bg_weather9'
       } else {
         if (weather.indexOf('맑음') > -1) {
-          state.bgWeather = 'bg_weather1'
+          this.bgWeather = 'bg_weather1'
         } else if (weather.indexOf('구름많음') > -1) {
-          state.bgWeather = 'bg_weather2'
+          this.bgWeather = 'bg_weather2'
         } else if (weather.indexOf('흐림') > -1) {
-          state.bgWeather = 'bg_weather3'
+          this.bgWeather = 'bg_weather3'
         // '비/눈', '빗방울날림', '눈날림'은 '비', '눈'을 포함하므로 먼저 확인
         } else if (weather.indexOf('비/눈') > -1 || weather.indexOf('빗방울날림') > -1) {
-          state.bgWeather = 'bg_weather8'
+          this.bgWeather = 'bg_weather8'
         } else if (weather.indexOf('빗방울') > -1) {
-          state.bgWeather = 'bg_weather5'
+          this.bgWeather = 'bg_weather5'
         } else if (weather.indexOf('눈날림') > -1) {
-          state.bgWeather = 'bg_weather7'
+          this.bgWeather = 'bg_weather7'
         } else if (weather.indexOf('비') > -1) {
-          state.bgWeather = 'bg_weather4'
+          this.bgWeather = 'bg_weather4'
         } else if (weather.indexOf('눈') > -1) {
-          state.bgWeather = 'bg_weather6'
+          this.bgWeather = 'bg_weather6'
         } else {
-          state.bgWeather = ''
+          this.bgWeather = ''
         }
       }
     },
-    weatherImgMatch(state) {
-      state.weathersShortTerm = state.weathersShortTerm.map(el => {
+    weatherImgMatch() {
+      this.weathersShortTerm = this.weathersShortTerm.map(el => {
         const weather = el.commonWeather
         if (weather.indexOf('낙뢰') > -1) {
           el.icoWeather = 6
@@ -110,15 +110,15 @@ export default {
         return el
       })
     },
-    calcOverallWeather(state) {
-      state.overallWeather = state.weathersShortTerm[0].commonWeather
+    calcOverallWeather() {
+      this.overallWeather = this.weathersShortTerm[0].commonWeather
     },
-    calcIcoOverallWeather(state) {
-      state.icoOverallWeather = state.weathersShortTerm[0].icoWeather
+    calcIcoOverallWeather() {
+      this.icoOverallWeather = this.weathersShortTerm[0].icoWeather
     },
-    rainCheck(state) {
+    rainCheck() {
       // 강수량 체크
-      state.weathersShortTerm = state.weathersShortTerm.map(el => {
+      this.weathersShortTerm = this.weathersShortTerm.map(el => {
         if(el.catePTY > 0 && el.cateRN1 === '강수없음') {
           // 비 또는 눈이며, 강수없음일 경우 1mm 미만으로 처리
           el.cateRN1 = '1mm 미만'
@@ -129,9 +129,9 @@ export default {
         return el
       })
     },
-    eachCommonWeather(state) {
+    eachCommonWeather() {
       // 날씨 상태 최종 문구
-      state.weathersShortTerm = state.weathersShortTerm.map(el => {
+      this.weathersShortTerm = this.weathersShortTerm.map(el => {
         const lgt = el.cateLGT > 0 ? ', 낙뢰' : '' // 낙뢰 체크
         if(el.isStatePTY){
           el.commonWeather = `${el.catePTY}${lgt}`
@@ -141,17 +141,17 @@ export default {
         return el
       })
     },
-    currentAmountOfRain(state) {
-      const firstPTY = state.weathersShortTerm[0].isStatePTY
+    currentAmountOfRain() {
+      const firstPTY = this.weathersShortTerm[0].isStatePTY
       if (firstPTY) {
-        state.currentRainAmount = state.weathersShortTerm[0].cateRN1
+        this.currentRainAmount = this.weathersShortTerm[0].cateRN1
       } else {
-        state.currentRainAmount = ''
+        this.currentRainAmount = ''
       }
     },
-    isStatePTY(state) {
+    isStatePTY() {
       // 비 또는 눈 체크
-      state.weathersShortTerm = state.weathersShortTerm.map(el => {
+      this.weathersShortTerm = this.weathersShortTerm.map(el => {
         if(el.catePTY >= 1 && el.catePTY <= 7){
           el.isStatePTY = true
         } else {
@@ -160,7 +160,7 @@ export default {
         return el
       })
     },
-    modifyCateVEC(state, payload) {
+    modifyCateVEC(payload) {
       // 풍향 체크 및 치환 (payload 배열의 각 항목을 직접 수정)
       payload.forEach(el => {
         const value = (parseInt(el.cateVEC, 10) + 22.5 * 0.5) / 22.5
@@ -196,9 +196,9 @@ export default {
         }
       })
     },
-    modifyCateSKY(state) {
+    modifyCateSKY() {
       // 운량 체크 및 치환
-      return state.weathersShortTerm.map(el => {
+      return this.weathersShortTerm.map(el => {
         switch (el.cateSKY) {
           case '1':
             el.cateSKY = '맑음'
@@ -216,9 +216,9 @@ export default {
         return el
       })
     },
-    modifyCatePTY(state) {
+    modifyCatePTY() {
       // 눈/비 체크 및 치환
-      return state.weathersShortTerm.map(el => {
+      return this.weathersShortTerm.map(el => {
         switch (el.catePTY) {
           case '0':
             el.catePTY = '없음'
@@ -248,8 +248,8 @@ export default {
         return el
       })
     },
-    getSimpleTime(state) {
-      state.weathersShortTerm = state.weathersShortTerm.map(el => {
+    getSimpleTime() {
+      this.weathersShortTerm = this.weathersShortTerm.map(el => {
         let str;
         // console.log(el.targetTime);
         // 예를들어 '1700' 일 경우 앞에 2자리만 get
@@ -271,8 +271,8 @@ export default {
         return el
       })
     },
-    getSimpleDate(state) {
-      state.weathersShortTerm = state.weathersShortTerm.map(el => {
+    getSimpleDate() {
+      this.weathersShortTerm = this.weathersShortTerm.map(el => {
         const bar = '/'
         let str;
         if (el.targetDate.slice(-4).indexOf('0') === 0) {
@@ -285,17 +285,17 @@ export default {
           str = [str.slice(0,2), bar, str.slice(-2)].join('')  
         }
 
-        if (el.targetDate.slice(-2) == state.date.date) {
+        if (el.targetDate.slice(-2) == this.date.date) {
           // 오늘이면
-          el.targetDate = `${str}(${getDay(state.date.day)})`
+          el.targetDate = `${str}(${getDay(this.date.day)})`
         } else {
           // 오늘이 아니면(내일)
-          el.targetDate = `${str}(${getDay(state.date.dayOfTomorrow)})`
+          el.targetDate = `${str}(${getDay(this.date.dayOfTomorrow)})`
         }
         return el
       })
     },
-    createDateGroup(state) {
+    createDateGroup() {
       // 조회할 때마다 호출해서 현재 시각 기준으로 계산
       const now = new Date()
       const yesterday = new Date(now)
@@ -303,7 +303,7 @@ export default {
       const tomorrow = new Date(now)
       tomorrow.setDate(now.getDate() + 1)
 
-      state.date = {
+      this.date = {
         year: now.getFullYear(),
         month: zeroPlus(now.getMonth() + 1),
         date: zeroPlus(now.getDate()),
@@ -317,10 +317,10 @@ export default {
         dayOfTomorrow: tomorrow.getDay()
       }
     },
-    baseToday(state, payload) {
+    baseToday(payload) {
       // 현재 날씨 baseDate API 받는 시간에 맞춰 계산
-      const minutes = state.date.minutes
-      const hours = state.date.hours
+      const minutes = this.date.minutes
+      const hours = this.date.hours
       let baseYear;
       let baseMonth;
       let baseDate;
@@ -333,22 +333,22 @@ export default {
       }
 
       // API 받은 후
-      baseYear = state.date.year
-      baseMonth = state.date.month
-      baseDate = state.date.date
+      baseYear = this.date.year
+      baseMonth = this.date.month
+      baseDate = this.date.date
 
       if (minutes >= 0 && minutes < apiGetMinutes && hours === '00') { // API 받기 전 00시일 경우
         // 이전 날로 설정
-        baseYear = state.date.yearOfYesterday
-        baseMonth = state.date.monthOfYesterday
-        baseDate = state.date.dateOfYesterday
+        baseYear = this.date.yearOfYesterday
+        baseMonth = this.date.monthOfYesterday
+        baseDate = this.date.dateOfYesterday
       }
-      state[`${payload}BaseToday`] = `${baseYear}${baseMonth}${baseDate}`
+      this[`${payload}BaseToday`] = `${baseYear}${baseMonth}${baseDate}`
     },
-    baseTime(state, payload) {
+    baseTime(payload) {
       // 현재 날씨 baseTime API 받는 시간에 맞춰 계산 (매시각 40분)
-      const minutes = state.date.minutes
-      const hours = state.date.hours
+      const minutes = this.date.minutes
+      const hours = this.date.hours
       let baseHours;
       let baseMinutes;
 
@@ -363,27 +363,26 @@ export default {
 
       if (minutes >= 0 && minutes < apiGetMinutes) {
         // ex. 14시 ~ 14시 40분 사이에는 13시 데이터를 사용
-        baseHours = state.date.prevHours
+        baseHours = this.date.prevHours
       } else {
         // ex. 14시 40분부터 14시 데이터를
         baseHours = hours
       }
-      state[`${payload}BaseTime`] = `${baseHours}${baseMinutes}`
+      this[`${payload}BaseTime`] = `${baseHours}${baseMinutes}`
     },
-    screenFixedRemove(state) {
-      state.fixedStyle = ''
-      state.fixedClass = false
+    screenFixedRemove() {
+      this.fixedStyle = ''
+      this.fixedClass = false
       nextTick(() => {
-        window.scrollTo(0, state.yOffset)
+        window.scrollTo(0, this.yOffset)
       })
     },
-  },
-  actions: {
+
     // 현재 날씨
-    async initWeatherCurrent({state, commit}, payload) {
+    async initWeatherCurrent(payload) {
       try {
-        if (state.isLoadingCurrent) return
-        commit('updateState', {
+        if (this.isLoadingCurrent) return
+        this.updateState({
           isLoadingCurrent: true,
           errorMessageCurrent: ''
         })
@@ -411,24 +410,24 @@ export default {
           }
         })
 
-        commit('modifyCateVEC', Object.values(map)) // 풍향값 치환
-        state.weathersCurrent = Object.values(map)[0]
-        // console.log('최종 현재 날씨 데이터', state.weathersCurrent)
+        this.modifyCateVEC(Object.values(map)) // 풍향값 치환
+        this.weathersCurrent = Object.values(map)[0]
+        // console.log('최종 현재 날씨 데이터', this.weathersCurrent)
       } catch (error) {
         console.log('현재 날씨 데이터 에러', error)
-        commit('updateState', {
+        this.updateState({
           errorMessageCurrent: `현재 날씨 데이터 에러 입니다. 새로고침하거나 관리자에게 문의해 주세요. (jude.sh@daum.net) : ${error.message}`
         })
       } finally {
-        commit('updateState', {isLoadingCurrent: false})
+        this.updateState({isLoadingCurrent: false})
       }
     },
 
     // 추후 6시간 날씨
-    async initWeatherShortTerm({state, commit}, payload) {
+    async initWeatherShortTerm(payload) {
       try {
-        if (state.isLoadingShortTerm) return
-        commit('updateState', {
+        if (this.isLoadingShortTerm) return
+        this.updateState({
           isLoadingShortTerm: true,
           errorMessageShortTerm: ''
         })
@@ -458,86 +457,86 @@ export default {
             Object.assign(map[info.fcstTime], step)
           }
         })
-        state.weathersShortTerm = Object.values(map).sort((a, b) => a.idx - b.idx)
-        if (state.date.minutes >= 0 && state.date.minutes < 30) {
-          state.weathersShortTerm.shift()
+        this.weathersShortTerm = Object.values(map).sort((a, b) => a.idx - b.idx)
+        if (this.date.minutes >= 0 && this.date.minutes < 30) {
+          this.weathersShortTerm.shift()
         }
-        commit('getLocation') // 최종 지역 location 할당
-        commit('getSimpleTime') // 시간값 치환
-        commit('getSimpleDate') // 날짜값 치환
-        commit('rainCheck') // 강수량값 문자열 재수정
-        commit('modifyCateVEC', state.weathersShortTerm) // 풍향값 치환
-        commit('modifyCateSKY') // 운량값 치환
-        commit('isStatePTY') // 눈, 비 있는지 isStatePTY 값 생성
-        commit('modifyCatePTY') // 강수형태값 치환
+        this.getLocation() // 최종 지역 location 할당
+        this.getSimpleTime() // 시간값 치환
+        this.getSimpleDate() // 날짜값 치환
+        this.rainCheck() // 강수량값 문자열 재수정
+        this.modifyCateVEC(this.weathersShortTerm) // 풍향값 치환
+        this.modifyCateSKY() // 운량값 치환
+        this.isStatePTY() // 눈, 비 있는지 isStatePTY 값 생성
+        this.modifyCatePTY() // 강수형태값 치환
 
-        commit('eachCommonWeather') // 최종 날씨 문구 각 데이터에 추가
-        commit('calcOverallWeather') // 현재 날씨 > state 할당
-        commit('weatherBgApply') // 날씨에 따른 bg 적용
-        commit('currentAmountOfRain') // 비일 경우 state.currentRainAmount에 강수량값 할당
-        commit('weatherImgMatch') // 현재 날씨 분기
-        commit('calcIcoOverallWeather') // 현재 날씨 아이콘 치환
+        this.eachCommonWeather() // 최종 날씨 문구 각 데이터에 추가
+        this.calcOverallWeather() // 현재 날씨 > state 할당
+        this.weatherBgApply() // 날씨에 따른 bg 적용
+        this.currentAmountOfRain() // 비일 경우 this.currentRainAmount에 강수량값 할당
+        this.weatherImgMatch() // 현재 날씨 분기
+        this.calcIcoOverallWeather() // 현재 날씨 아이콘 치환
         
-        // console.log('최종 초단기 데이터', state.weathersShortTerm)
+        // console.log('최종 초단기 데이터', this.weathersShortTerm)
       } catch (error) {
         console.log('초단기 날씨 데이터 에러', error);
-        commit('updateState', {
+        this.updateState({
           errorMessageShortTerm: `초단기 날씨 데이터 에러 입니다. 새로고침하거나 관리자에게 문의해 주세요. (jude.sh@daum.net) : ${error.message}`
         })
       } finally {
-        commit('updateState', {isLoadingShortTerm: false})
+        this.updateState({isLoadingShortTerm: false})
       }
     },
-    async fetchWeather({state, commit, dispatch}) {
-      state.bgWeather = ''
+    async fetchWeather() {
+      this.bgWeather = ''
 
-      commit('createDateGroup') // 조회 시점의 날짜·시각
-      commit('baseToday', 'current')
-      commit('baseTime', 'current')
-      commit('baseToday', 'shortTerm')
-      commit('baseTime', 'shortTerm')
+      this.createDateGroup() // 조회 시점의 날짜·시각
+      this.baseToday('current')
+      this.baseTime('current')
+      this.baseToday('shortTerm')
+      this.baseTime('shortTerm')
 
       // 현재 날씨와 초단기 예보는 서로 의존하지 않으므로 동시에 요청
       await Promise.all([
-        dispatch('initWeatherCurrent', {
-          baseDate: state.currentBaseToday,
-          baseTime: state.currentBaseTime,
-          nX: state.posRegion.x,
-          nY: state.posRegion.y,
+        this.initWeatherCurrent({
+          baseDate: this.currentBaseToday,
+          baseTime: this.currentBaseTime,
+          nX: this.posRegion.x,
+          nY: this.posRegion.y,
         }),
-        dispatch('initWeatherShortTerm', {
-          baseDate: state.shortTermBaseToday,
-          baseTime: state.shortTermBaseTime,
-          nX: state.posRegion.x,
-          nY: state.posRegion.y,
+        this.initWeatherShortTerm({
+          baseDate: this.shortTermBaseToday,
+          baseTime: this.shortTermBaseTime,
+          nX: this.posRegion.x,
+          nY: this.posRegion.y,
         })
       ])
     },
     
-    async updateWeather({ state, commit, dispatch}, payload) {
-      if (state.isLoadingTotalWeather) return
+    async updateWeather(payload) {
+      if (this.isLoadingTotalWeather) return
 
       if (payload === 'search') {
-        state.si = state.tempSi
-        state.gu = state.tempGu
-        state.dong = state.tempDong
-        state.posRegion = state.tempPosRegion
+        this.si = this.tempSi
+        this.gu = this.tempGu
+        this.dong = this.tempDong
+        this.posRegion = this.tempPosRegion
       }
-      if (state.active_region) {
-        state.active_region = false
+      if (this.active_region) {
+        this.active_region = false
       }
 
       // 날씨 조회
-      commit('updateState', { isLoadingTotalWeather: true})
-      await dispatch('fetchWeather') // 날씨 조회
-      commit('updateState', { isLoadingTotalWeather: false})
-      commit('saveStorage') // 지역 이름 및 좌표값, bg 설정 등 로컬 스토리지에 반영
+      this.updateState({ isLoadingTotalWeather: true})
+      await this.fetchWeather() // 날씨 조회
+      this.updateState({ isLoadingTotalWeather: false})
+      this.saveStorage() // 지역 이름 및 좌표값, bg 설정 등 로컬 스토리지에 반영
       if (payload === 'search') {
-        commit('screenFixedRemove')
+        this.screenFixedRemove()
       }
     },
   },
-}
+})
 
 // 기상청 API는 Cloudflare Worker(workers/)를 거쳐 호출. 서비스키는 Worker에만 있음.
 // 개발 서버(npm run dev)에서는 로컬 wrangler dev(8787)를 호출

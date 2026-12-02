@@ -1,8 +1,8 @@
 import './scss/main.scss'
 import { createApp } from 'vue'
+import { createPinia } from 'pinia'
 import App from './App.vue'
-import store from './store'
 
 createApp(App)
-  .use(store)
+  .use(createPinia())
   .mount('body')

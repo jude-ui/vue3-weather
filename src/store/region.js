@@ -1,6 +1,6 @@
+import { defineStore } from 'pinia'
 
-export default {
-  namespaced: true,
+export const useRegionStore = defineStore('region', {
   state: () => ({
     regions: [
       {
@@ -15625,4 +15625,4 @@ export default {
       }
     ]
   }),
-}
+})
