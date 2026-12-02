@@ -1,0 +1,6 @@
+name = "vue3-weather-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# 서비스키는 여기에 적지 않는다. `npx wrangler secret put SERVICE_KEY`로 등록.
+# 로컬(wrangler dev)에서는 workers/.dev.vars 파일에 SERVICE_KEY=... 로 넣는다 (git 제외).

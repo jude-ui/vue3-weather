@@ -560,11 +560,16 @@ export default {
   },
 }
 
+// 기상청 API는 Cloudflare Worker(workers/)를 거쳐 호출. 서비스키는 Worker에만 있음.
+// 개발 서버(npm run dev)에서는 로컬 wrangler dev(8787)를 호출
+const WEATHER_PROXY_URL = process.env.NODE_ENV === 'production'
+  ? 'https://vue3-weather-proxy.__SUBDOMAIN__.workers.dev'
+  : 'http://localhost:8787'
+
 // 초단기 실황 데이터(현재 날씨)
 function _fetchWeatherCurrent(payload) {
-  const { WEATHER_API_KEY } = process.env
   const { baseDate, baseTime, nX, nY } = payload
-  const url = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst?serviceKey=${WEATHER_API_KEY}%3D%3D&pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${baseTime}&nx=${nX}&ny=${nY}`
+  const url = `${WEATHER_PROXY_URL}/getUltraSrtNcst?pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${baseTime}&nx=${nX}&ny=${nY}`
 
   return new Promise((resolve, reject) => {
     axios.get(url)
@@ -582,9 +587,8 @@ function _fetchWeatherCurrent(payload) {
 
 // 초단기 예보 데이터(추후 5 or 6시간)
 function _fetchWeatherShortTerm(payload) {
-  const { WEATHER_API_KEY } = process.env
   const { baseDate, baseTime, nX, nY } = payload
-  const url = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtFcst?serviceKey=${WEATHER_API_KEY}%3D%3D&pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${baseTime}&nx=${nX}&ny=${nY}`
+  const url = `${WEATHER_PROXY_URL}/getUltraSrtFcst?pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${baseTime}&nx=${nX}&ny=${nY}`
 
   return new Promise((resolve, reject) => {
     axios.get(url)
