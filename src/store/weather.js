@@ -563,7 +563,7 @@ export default {
 // 기상청 API는 Cloudflare Worker(workers/)를 거쳐 호출. 서비스키는 Worker에만 있음.
 // 개발 서버(npm run dev)에서는 로컬 wrangler dev(8787)를 호출
 const WEATHER_PROXY_URL = process.env.NODE_ENV === 'production'
-  ? 'https://vue3-weather-proxy.__SUBDOMAIN__.workers.dev'
+  ? 'https://vue3-weather-proxy.jude-sh.workers.dev'
   : 'http://localhost:8787'
 
 // 초단기 실황 데이터(현재 날씨)
