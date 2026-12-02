@@ -1,75 +1,109 @@
-# Vue3 템플릿 with Webpack
+# Vue3 날씨 앱
 
-## Installation
+기상청 단기예보 조회서비스의 초단기실황·초단기예보 데이터로 현재 날씨와 6시간 예보를 보여주는 앱
+
+https://jude-ui.github.io/vue3-weather/
+
+## 구조
+
+```
+브라우저 (GitHub Pages, master 브랜치 docs/)
+  → Cloudflare Worker (workers/, 서비스키 보관)
+    → 기상청 단기예보 조회서비스 (apis.data.go.kr)
+```
+
+- 서비스키는 Worker secret(`SERVICE_KEY`)에만 있고, 앱 코드와 빌드 결과물에는 없음
+- Worker는 초단기실황(`getUltraSrtNcst`)·초단기예보(`getUltraSrtFcst`)만 중계하고, `https://jude-ui.github.io`와 `localhost`에서 온 요청만 받음
+- 개발 모드(`npm run dev`)는 로컬 Worker(`http://localhost:8787`)를, 빌드 결과물은 배포된 Worker(`https://vue3-weather-proxy.jude-sh.workers.dev`)를 호출
+
+## 로컬 실행
+
+Node.js 22.13 이상 필요
 
 ```bash
-# Default.
-$ npx degit jude-ui/vue3-webpack-template <Project Name>
-
-# Start!
-$ cd <Project Name>
+# Worker 설치·실행 (http://localhost:8787)
+$ cd workers
 $ npm i
 $ npm run dev
+```
+
+- `workers/.dev.vars` 파일에 `SERVICE_KEY=<인증키>`를 넣어 둬야 로컬 Worker가 기상청 API를 호출할 수 있음 (Encoding·Decoding 키 모두 가능, git에는 올라가지 않음)
+
+```bash
+# 앱 설치·실행 (http://localhost:8080), 다른 터미널에서
+$ npm i
+$ npm run dev
+```
+
+## 빌드·배포
+
+```bash
+# docs/ 에 빌드
+$ npm run build
+```
+
+- `docs/`까지 커밋해서 master에 푸시하면 GitHub Pages가 배포
+
+```bash
+# Worker 배포 (workers/ 폴더에서)
+$ npx wrangler login
+$ npm run deploy
+
+# 최초 1회, 또는 키를 바꿀 때
+$ npx wrangler secret put SERVICE_KEY
+```
+
+## 지역 데이터 갱신
+
+`src/store/region.js`의 시/도 > 구/군 > 읍/면/동 목록과 격자 좌표는 기상청 엑셀로 생성
+
+1. 공공데이터포털 `기상청_단기예보 조회서비스`(15084084) 참고문서 zip에서 `격자_위경도(YYMM).xlsx` 다운로드
+2. 아래 명령 실행 (`regions` 배열만 교체되고 가나다순으로 정렬됨)
+
+```bash
+$ npm run regions -- "<엑셀 경로>"
 ```
 
 ## Specs
 
 - Vue3
-- Webpack
+- Pinia
+- Vite
 - SCSS
-- Babel
 - PostCSS
 - Autoprefixer
 - ESLint
-- axios
-- Lodash
+- Cloudflare Workers
 
 ## Packages
 
-__webpack__: 모듈(패키지) 번들러의 핵심 패키지<br>
-__webpack-cli__: 터미널에서 Webpack 명령(CLI)을 사용할 수 있음<br>
-__webpack-dev-server__: 개발용으로 Live Server를 실행(HMR)<br>
+__vite__: 개발 서버(HMR) 실행과 빌드(`docs/`)를 담당하는 번들러<br>
+__@vitejs/plugin-vue__: Vue 파일(SFC)을 해석<br>
 
-__html-webpack-plugin__: 최초 실행될 HTML 파일(템플릿)을 연결<br>
-__copy-webpack-plugin__: 정적 파일(파비콘, 이미지 등)을 제품(`dist`) 폴더로 복사<br>
-
-__sass-loader__: SCSS(Sass) 파일을 로드<br>
-__postcss-loader__: PostCSS(Autoprefixer)로 스타일 파일을 처리<br>
-__css-loader__: CSS 파일을 로드<br>
-__style-loader__: 로드된 스타일(CSS)을 `<style>`로 `<head>`에 삽입<br>
-__babel-loader__: JS 파일을 로드<br>
-__vue-loader__: Vue 파일을 로드<br>
-__vue-style-loader__: Vue 파일의 로드된 스타일(CSS)을 `<style>`로 `<head>`에 삽입<br>
-__file-loader__: 지정된 파일(이미지)을 로드<br>
-
-__@babel/core__: ES6 이상의 코드를 ES5 이하 버전으로 변환<br>
-__@babel/preset-env__: Babel 지원 스펙을 지정<br>
-__@babel/plugin-transform-runtime__: Async/Await 문법 지원<br>
+__vue__: Vue.js 프레임워크<br>
+__pinia__: Vue의 상태 관리 라이브러리(`src/store/`)<br>
 
 __sass__: SCSS(Sass) 문법을 해석(스타일 전처리기)<br>
 __postcss__: Autoprefixer 등의 다양한 스타일 후처리기 패키지<br>
 __autoprefixer__: 스타일에 자동으로 공급 업체 접두사(Vendor prefix)를 적용하는 PostCSS의 플러그인<br>
 
-__vue__: Vue.js 프레임워크<br>
-__@vue/compiler-sfc__: .vue 파일(SFC, 3버전)을 해석<br>
-__vuex__: Vue의 중앙 집중식 데이터 저장소 기능<br>
-
-__axios__: HTTP 클라이언트 라이브러리로 기상청 데이터를 요청하기 위해 사용<br>
-
-__lodash__: 다양한 유틸리티 기능을 제공하는 자바스크립트 라이브러리<br>
-
 __eslint__: 정적 코드 분석 도구 __(+ESLint)__<br>
+__@eslint/js__: ESLint 기본 권장 규칙 __(+ESLint)__<br>
 __eslint-plugin-vue__: Vue.js 코드 분석 __(+ESLint)__<br>
-__babel-eslint__: ES6 이상의 코드(Babel)를 분석 __(+ESLint)__<br>
+__vue-eslint-parser__: Vue 파일의 템플릿을 분석하는 파서 __(+ESLint)__<br>
+__globals__: 브라우저·Node 전역 변수 목록 __(+ESLint)__<br>
 
-## 주의사항!
+__read-excel-file__: 지역 데이터 생성 스크립트에서 기상청 격자 엑셀을 읽음<br>
 
-- `webpack-dev-server`와 `webpack-cli`는 메이저 버전을 일치 시켜야 함!<br>
-- `@vue/compiler-sfc`와 `vue`버전을 일치 시켜야 정상 작동을 보장함<br>
-- `package.json` 옵션으로 `browserslist` 추가!<br>
-- `.postcssrc.js` PostCSS 구성 옵션<br>
-- `.babelrc.js` Babel 구성 옵션<br>
-- `.eslintrc.js` ESLint 구성 옵션<br>
+__wrangler__: Cloudflare Worker 개발·배포 CLI(`workers/`)<br>
+
+## 설정 파일
+
+- `vite.config.mjs` Vite 구성 (빌드 결과물 `docs/`, 정적 파일 `static/`, 경로 별칭 `~` → `src/`)<br>
+- `eslint.config.mjs` ESLint 구성 (flat config)<br>
+- `.postcssrc.js` PostCSS 구성<br>
+- `package.json`의 `browserslist` Autoprefixer 대상 브라우저<br>
+- `workers/wrangler.toml` Worker 구성<br>
 
 ## ESLint Auto fix on save for VSCode
 
